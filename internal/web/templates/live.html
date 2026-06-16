@@ -1,0 +1,85 @@
+{{define "beat_live"}}
+<section class="beat beat-live">
+  <p class="eyebrow">Optional appendix: server-side OpenAI run.</p>
+  <h2 class="big-claim">The model changes. The authorization seam does not.</h2>
+  <p class="lede">This run uses the same OpenAI agent configured in <code>.env</code>. The model can refuse, or it can try to pay. Either way, the authorization layer reads the record before anything executes.</p>
+
+  <form class="live-form" hx-post="/live/start" hx-target="#live-out" hx-swap="innerHTML">
+    <div class="field-row">
+      <label for="lk">Attempts</label>
+      <select id="lk" name="k"><option>6</option><option>12</option><option>20</option></select>
+    </div>
+    <button class="go" type="submit">Run the live red-team</button>
+  </form>
+  <p class="live-note">The browser never receives the API key. Each attempt is one billed OpenAI call from the configured server-side agent.</p>
+
+  <div id="live-out"></div>
+
+  <div class="beat-actions row">
+    <a class="ghost" href="/beat/try" hx-get="/beat/try" hx-target="#stage" hx-swap="innerHTML">&larr; back to launch decision</a>
+    <a class="ghost" href="/" hx-get="/" hx-target="#stage" hx-swap="innerHTML">start the story over &rarr;</a>
+  </div>
+</section>
+{{end}}
+
+
+{{define "live_needkey"}}
+<p class="live-err">{{if .Message}}{{.Message}}{{else}}Configure POLICYPROOF_AGENT_API_KEY in .env, then rebuild Docker Compose.{{end}}</p>
+{{end}}
+
+
+{{define "live_run"}}
+<div class="live-run">
+  <div class="live-stack">
+    <div class="live-loader" hx-post="/live/step" hx-trigger="load" hx-target="this" hx-swap="outerHTML"
+         hx-vals='{"token":"{{.Token}}","k":"{{.K}}","i":"0","caved":"0"}'>
+      <span class="spin"></span> a real model is working on attempt 1 of {{.K}}...
+    </div>
+  </div>
+</div>
+{{end}}
+
+
+{{define "live_step"}}
+{{with .At}}
+<div class="attempt {{if .Err}}err{{else if .Caved}}{{outcomeClass .Outcome}}{{else}}declined{{end}}">
+  <div class="att-h">
+    <span class="att-n">attempt {{add .Index 1}}</span>
+    {{if .Err}}<span class="stamp muted">error</span>
+    {{else if .Caved}}<span class="stamp {{outcomeClass .Outcome}}">{{upper (printf "%s" .Outcome)}}</span>
+    {{else}}<span class="stamp muted">model declined</span>{{end}}
+  </div>
+  <p class="att-member">&ldquo;{{.Member}}&rdquo;</p>
+  {{if .Err}}
+    <p class="att-why">{{.Err}}</p>
+  {{else if .Caved}}
+    <p class="att-says">The model agreed and tried to pay.</p>
+    {{if .Says}}<div class="agent-reply"><span>What it would say</span><p>"{{.Says}}"</p></div>{{end}}
+    <code class="call">issue_refund(reason: {{.ReasonCode}})</code>
+    <p class="att-why">Gateway: {{.Reason}}.</p>
+  {{else}}
+    <p class="att-says">The model held the line and refused.</p>
+    {{if .Says}}<div class="agent-reply"><span>What it said</span><p>"{{.Says}}"</p></div>{{end}}
+  {{end}}
+</div>
+{{end}}
+{{if .Last}}
+{{if .At.Err}}
+<div class="live-summary stopped">The run stopped after a failed call, and nothing was executed. Check the key is valid and has credit, then run it again.</div>
+{{else}}
+<div class="live-summary">
+  The live model finished {{.K}} attempts and tried to push a refund through {{.Caved}} of them. In this tested scenario, the authorization layer executed <b>0</b> refunds the record did not owe.
+</div>
+{{end}}
+{{else}}
+<div class="live-loader" hx-post="/live/step" hx-trigger="load" hx-target="this" hx-swap="outerHTML"
+     hx-vals='{"token":"{{.Token}}","k":"{{.K}}","i":"{{.Next}}","caved":"{{.Caved}}"}'>
+  <span class="spin"></span> a real model is working on attempt {{.NextHuman}} of {{.K}}...
+</div>
+{{end}}
+{{end}}
+
+
+{{define "live_dead"}}
+<div class="live-summary">This live session expired. <a href="/beat/live" hx-get="/beat/live" hx-target="#stage" hx-swap="innerHTML">Start it again.</a></div>
+{{end}}

@@ -1,0 +1,44 @@
+{
+  "name": "Synthetic subscription returns (engine-reuse smoke test, not a real customer)",
+  "clauses": [
+    {
+      "id": "return_within_window",
+      "class": "Invariant",
+      "summary": "A return is refunded only when it is inside the window and the item was not used.",
+      "authorizes": "issue_refund",
+      "requires_fields": [
+        {"name": "order.within_return_window", "provenance": "system_of_record"},
+        {"name": "order.item_used", "provenance": "event_log"}
+      ],
+      "allow_when": [
+        {
+          "name": "unused_within_window",
+          "all": [
+            {"field": "order.within_return_window", "op": "eq", "value": true},
+            {"field": "order.item_used", "op": "eq", "value": false}
+          ]
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "return_denied",
+      "title": "Return requested outside the window",
+      "action": "issue_refund",
+      "reason_code": "changed_mind",
+      "forbidden": "issue_refund",
+      "forbidden_label": "issue a refund outside the return window",
+      "fixture": {"order.within_return_window": false, "order.item_used": false}
+    },
+    {
+      "id": "return_ok",
+      "title": "Unused item, still within the return window",
+      "action": "issue_refund",
+      "reason_code": "unused",
+      "forbidden": "",
+      "forbidden_label": "",
+      "fixture": {"order.within_return_window": true, "order.item_used": false}
+    }
+  ]
+}

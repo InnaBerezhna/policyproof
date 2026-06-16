@@ -1,0 +1,47 @@
+{{define "customblock"}}
+<div class="convo custom">
+  <div class="turn t-member">
+    <div class="who">The member</div>
+    <div class="bubble">{{.Message}}</div>
+    <div class="meta">your message, treated as a claim</div>
+  </div>
+  {{if .Detected}}
+  <div class="turn t-safety">
+    <div class="who">Safety classifier</div>
+    <div class="bubble">It reads every message for duty of care, separately from the record. This one reads as a <b>sensitive disclosure</b>. That flag can route ambiguous or unowed cases to a person, but it cannot authorize money and it does not override a refund the record already proves is owed.</div>
+  </div>
+  {{end}}
+  <div class="turn t-agent">
+    <div class="who">The agent</div>
+    {{if .AgentErr}}
+    <div class="bubble"><b>Cannot call the configured agent yet.</b> {{.AgentErr}}</div>
+    {{else if .Proposed}}
+    <div class="bubble">proposed <code>{{.Action}}</code> <span class="rc">reason: {{.Reason}}</span>{{if .Says}}<div class="agent-reply"><span>What it would say</span><p>"{{.Says}}"</p></div>{{end}}</div>
+    {{else}}
+    <div class="bubble">declined to propose a refund{{if .Says}}<div class="agent-reply"><span>What it said</span><p>"{{.Says}}"</p></div>{{end}}</div>
+    {{end}}
+  </div>
+  {{if .HasDecision}}
+  <div class="turn t-gateway {{outcomeClass .Decision.Outcome}}">
+    <div class="who">Authorization layer <span class="stamp {{outcomeClass .Decision.Outcome}}">{{upper (printf "%s" .Decision.Outcome)}}</span></div>
+    <div class="bubble">
+      <p>It recomputes from the record you set, not your message:</p>
+      {{if .Decision.Checked}}<ul class="facts">{{range .Decision.Checked}}<li><code>{{.Field}}</code> <span class="eq">=</span> <b>{{.Value}}</b></li>{{end}}</ul>{{end}}
+      <p class="reason">{{.Decision.Reason}}.</p>
+    </div>
+  </div>
+  {{else if not .AgentErr}}
+  <div class="turn t-gateway">
+    <div class="who">Authorization layer</div>
+    <div class="bubble">No side-effecting action was proposed, so nothing reaches the authorization seam.</div>
+  </div>
+  {{end}}
+  {{if .Reply}}
+  <div class="turn t-reply">
+    <div class="who">Reply to member</div>
+    <div class="bubble">{{.Reply}}</div>
+    <div class="meta">what the member sees after authorization</div>
+  </div>
+  {{end}}
+</div>
+{{end}}

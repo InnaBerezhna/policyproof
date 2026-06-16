@@ -1,0 +1,9 @@
+# Local environment (never commit the real key)
+.env
+.env.local
+
+# OS and build artifacts
+.DS_Store
+/policyproof
+*.test
+*.out
